@@ -1,0 +1,336 @@
+metadata:
+  component: ProductList
+  description: Systematic test scenarios for the Product List component
+  generated_from: Code analysis + Interaction exploration
+  created_at: 2026-01-14
+
+# Component Analysis Results
+component_analysis:
+  states:
+    - loading: Component in loading state
+    - loaded: Data loading completed state
+    - filtered: Filter condition applied state
+    - sorted: Sort condition applied state
+    - detail_view: Viewing product details state
+  
+  interactive_elements:
+    - filter_select: Filter dropdown
+    - sort_select: Sort dropdown
+    - product_items: Product list items (clickable)
+    - close_detail_button: Close detail button
+  
+  props:
+    - none: This component does not receive external props
+  
+  internal_state:
+    - products: Product[] - Product data
+    - loading: boolean - Loading state
+    - filter: string - Filter condition
+    - sortBy: 'name' | 'price' - Sort method
+    - selectedProduct: Product | null - Selected product
+
+# Test Scenarios
+scenarios:
+  - id: SC001
+    title: Component Initial Load
+    description: Verify component behavior on first load
+    steps:
+      - action: navigate
+        target: /
+        description: Navigate to application homepage
+      
+      - action: login
+        description: Complete login flow
+        details:
+          username: Test User
+          email: test@example.com
+      
+      - action: wait_for
+        target: product-list
+        description: Wait for product list component to render
+      
+      - action: assert_visible
+        target: loading-indicator
+        description: Verify loading state is shown (may disappear quickly)
+      
+      - action: wait_for
+        target: product-items
+        description: Wait for product data to finish loading
+      
+      - action: assert_visible
+        target: product-item-1
+        description: Verify at least one product is displayed
+
+    expected_results:
+      - Component renders successfully
+      - Loading indicator is displayed
+      - Product data displays correctly
+
+  - id: SC002
+    title: Filter Functionality - By Stock Status
+    description: Test filtering products by stock status
+    preconditions:
+      - User is logged in
+      - Product list has loaded
+    
+    steps:
+      - action: select_option
+        target: filter-select
+        value: inStock
+        description: Select "In Stock Only"
+      
+      - action: assert_visible
+        target: product-item-1
+        description: Verify in-stock product is displayed (MacBook Pro)
+      
+      - action: assert_not_visible
+        target: product-item-3
+        description: Verify out-of-stock product is not displayed (iPad Air)
+      
+      - action: count_elements
+        target: product-item-*
+        expected: 4
+        description: Verify 4 in-stock products are displayed
+    
+    expected_results:
+      - Only products with sufficient stock are displayed
+      - Out-of-stock products are filtered out
+
+  - id: SC003
+    title: Filter Functionality - By Product Category
+    description: Test filtering by product category
+    preconditions:
+      - User is logged in
+      - Product list has loaded
+    
+    steps:
+      - action: select_option
+        target: filter-select
+        value: Phone
+        description: Select "Phone" category
+      
+      - action: assert_visible
+        target: product-item-2
+        description: Verify phone product is displayed (iPhone 15)
+      
+      - action: assert_not_visible
+        target: product-item-1
+        description: Verify other category products are not displayed
+      
+      - action: count_elements
+        target: product-item-*
+        expected: 1
+        description: Verify only 1 phone product is displayed
+    
+    expected_results:
+      - Only products in selected category are displayed
+      - Products in other categories are hidden
+
+  - id: SC004
+    title: Sort Functionality - By Price
+    description: Test sorting products by price
+    preconditions:
+      - User is logged in
+      - Product list has loaded
+    
+    steps:
+      - action: select_option
+        target: sort-select
+        value: price
+        description: Select sort by price
+      
+      - action: get_elements
+        target: product-item-*
+        description: Get all product elements
+      
+      - action: verify_order
+        description: Verify products are sorted by price in ascending order
+        logic: |
+          Extract price from each product
+          Verify prices are in ascending order
+    
+    expected_results:
+      - Products are sorted from lowest to highest price
+      - Cheapest product appears first
+
+  - id: SC005
+    title: Product Detail Interaction
+    description: Test viewing and closing product details
+    preconditions:
+      - User is logged in
+      - Product list has loaded
+    
+    steps:
+      - action: click
+        target: product-item-1
+        description: Click on first product
+      
+      - action: assert_visible
+        target: product-detail
+        description: Verify product detail is displayed
+      
+      - action: assert_contains_text
+        target: detail-name
+        expected: MacBook Pro
+        description: Verify correct product name is displayed
+      
+      - action: assert_visible
+        target: detail-price
+        description: Verify product price is displayed
+      
+      - action: assert_visible
+        target: detail-category
+        description: Verify product category is displayed
+      
+      - action: assert_visible
+        target: detail-stock
+        description: Verify stock status is displayed
+      
+      - action: click
+        target: close-detail-button
+        description: Click close button
+      
+      - action: assert_not_visible
+        target: product-detail
+        description: Verify detail is closed
+    
+    expected_results:
+      - Clicking product displays details
+      - Details contain complete information
+      - Details can be closed correctly
+
+  - id: SC006
+    title: Combined Operations - Filter + Sort + View Details
+    description: Test combined usage of multiple features
+    preconditions:
+      - User is logged in
+      - Product list has loaded
+    
+    steps:
+      - action: select_option
+        target: filter-select
+        value: inStock
+        description: Filter in-stock products
+      
+      - action: select_option
+        target: sort-select
+        value: price
+        description: Sort by price
+      
+      - action: click
+        target: first-product-item
+        description: Click first product (lowest price in-stock product)
+      
+      - action: assert_visible
+        target: product-detail
+        description: Verify details are displayed
+      
+      - action: assert_contains_text
+        target: detail-stock
+        expected: In Stock
+        description: Verify it is an in-stock product
+      
+      - action: click
+        target: close-detail-button
+        description: Close details
+      
+      - action: assert_value
+        target: filter-select
+        expected: inStock
+        description: Verify filter state is maintained
+      
+      - action: assert_value
+        target: sort-select
+        expected: price
+        description: Verify sort state is maintained
+    
+    expected_results:
+      - Filter and sort are applied correctly
+      - Details display correctly
+      - State is maintained after interactions
+
+  - id: SC007
+    title: Edge Case - Empty Results
+    description: Test scenario where filter conditions result in no matches
+    preconditions:
+      - User is logged in
+      - Product list has loaded
+    
+    steps:
+      - action: select_option
+        target: filter-select
+        value: Computer
+        description: Select Computer category
+      
+      - action: select_option
+        target: filter-select
+        value: inStock
+        description: Further filter for in-stock
+        note: Depending on data, there may or may not be in-stock computers
+      
+      - action: check_exists
+        target: no-products
+        description: Check if "No products found" message is displayed
+        conditional: true
+    
+    expected_results:
+      - If no matching products, display friendly message
+      - No product items are displayed
+
+  - id: SC008
+    title: State Persistence Test
+    description: Verify component state remains consistent after various operations
+    preconditions:
+      - User is logged in
+      - Product list has loaded
+    
+    steps:
+      - action: select_option
+        target: filter-select
+        value: Phone
+        description: Set filter condition
+      
+      - action: click
+        target: product-item-2
+        description: Open product details
+      
+      - action: click
+        target: close-detail-button
+        description: Close details
+      
+      - action: assert_value
+        target: filter-select
+        expected: Phone
+        description: Verify filter condition is unchanged
+      
+      - action: assert_visible
+        target: product-item-2
+        description: Verify product is still displayed
+    
+    expected_results:
+      - Opening and closing details does not affect filter state
+      - User selections are preserved
+
+# Code Analysis Insights
+code_analysis_insights:
+  - Component uses useEffect to simulate asynchronous data loading
+  - Loading delay is 500ms
+  - Filter and sort logic is performed on the frontend
+  - Displays details after selecting a product, using local state management
+  - All interactive elements have data-testid attributes for easy testing
+
+# Discovered Interaction Paths
+discovered_interactions:
+  - Click product item -> Display details
+  - Change filter -> Re-render list
+  - Change sort -> Re-render list
+  - Filter + Sort -> Combined effect
+  - Close details -> Return to list view
+
+# Suggested Additional Tests
+suggested_additional_tests:
+  - Performance testing: Rendering performance with large number of products
+  - Concurrency testing: Rapidly switching filters and sorts
+  - Accessibility testing: Keyboard navigation support
+  - Mobile testing: Responsive layout
+  - Error handling: Network request failure scenarios
